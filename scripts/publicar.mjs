@@ -1,18 +1,32 @@
-// Programador: publica piezas vencidas en Instagram y Facebook.
-// ESTADO: esqueleto. No publica nada todavía. Falta conectar Supabase y la API de Meta.
-// Nunca escribir tokens aquí: se leen de variables de entorno (secretos de GitHub).
+// Programador: revisa calendario.json y publica las piezas cuya hora ya llegó.
+// ESTADO: publicación NO activa. Falta el token de Meta (secreto META_PAGE_TOKEN).
+// Sin token no se publica nada: solo se listan las piezas vencidas.
+import { leerCalendario, aUTC } from "./horarios.mjs";
 
-const required = ["SUPABASE_URL", "SUPABASE_SERVICE_KEY", "META_PAGE_TOKEN", "IG_USER_ID", "FB_PAGE_ID"];
-const faltan = required.filter((k) => !process.env[k]);
+const cal = leerCalendario();
+const ahora = Date.now();
 
-if (faltan.length > 0) {
-  console.log(`Faltan secretos: ${faltan.join(", ")}. No se publica nada.`);
+// Una pieza está vencida si su fecha y hora (Guatemala) ya pasaron.
+function vencida(p) {
+  if (p.estado !== "programada") return false;
+  const { hora, minuto } = aUTC(p.hora);
+  const [anio, mes, dia] = p.fecha.split("-").map(Number); // fecha: "YYYY-MM-DD"
+  const objetivo = Date.UTC(anio, mes - 1, dia, hora, minuto);
+  return objetivo <= ahora;
+}
+
+const vencidas = cal.piezas.filter(vencida);
+
+if (vencidas.length === 0) {
+  console.log("Sin piezas vencidas.");
   process.exit(0);
 }
 
-// TODO (siguiente paso):
-// 1. Leer de Supabase las publicaciones con estado 'programada' y hora <= ahora.
-// 2. Para cada una: marcar 'publicando', llamar a la API de Meta, registrar resultado.
-// 3. Reintentar hasta 2 veces, espaciadas 5 minutos. Si falla, estado 'error' y aviso.
-// 4. Borrar el archivo del bucket al quedar 'publicada'.
-console.log("Esqueleto ejecutado. Sin publicaciones pendientes en este build.");
+if (!process.env.META_PAGE_TOKEN) {
+  console.log(`Hay ${vencidas.length} pieza(s) vencida(s), pero falta META_PAGE_TOKEN. No se publica nada.`);
+  process.exit(0);
+}
+
+// TODO: publicar con la API de Meta, registrar resultado en calendario.json,
+// reintentar 2 veces (5 min) y avisar en error.
+console.log("Publicación con Meta aún no implementada.");

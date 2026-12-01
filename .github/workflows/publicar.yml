@@ -1,18 +1,17 @@
-# Publica piezas programadas en Instagram y Facebook.
-# Horario en UTC. Guatemala es UTC-6 (sin horario de verano).
-# Ventana de publicación: 12:25 a 14:00 hora Guatemala = 18:25 a 20:00 UTC.
-# Ajustar el horario cuando cambie la hora de una pieza (Claude lo propone y tú lo apruebas).
+# Publica piezas cuya hora ya llegó. El cron se genera desde calendario.json
+# con scripts/sincronizar-cron.mjs (no editar el bloque entre marcas a mano).
+# Horas en UTC. Guatemala = UTC-6.
 name: publicar
 
 on:
+  # INICIO-CRON
   schedule:
-    - cron: "25-55/5 18 * * *"
-    - cron: "*/5 19 * * *"
-    - cron: "0 20 * * *"
+    - cron: "0 3 * * *"
+  # FIN-CRON
   workflow_dispatch: {}
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   publicar:
@@ -25,9 +24,7 @@ jobs:
           node-version: 20
       - name: Publicar piezas vencidas
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
-        run: node codigo/scripts/publicar.mjs
+        run: node scripts/publicar.mjs

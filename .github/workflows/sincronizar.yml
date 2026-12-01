@@ -1,0 +1,30 @@
+# Cuando cambia calendario.json, reescribe el cron de publicar.yml y hace commit.
+name: sincronizar
+
+on:
+  push:
+    branches: [main]
+    paths: ["calendario.json"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  sincronizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Regenerar cron
+        run: node scripts/sincronizar-cron.mjs
+      - name: Guardar cambios
+        run: |
+          git config user.name "sincronizar-bot"
+          git config user.email "sincronizar-bot@users.noreply.github.com"
+          git add .github/workflows/publicar.yml
+          git diff --staged --quiet || git commit -m "Sincroniza cron con calendario.json"
+          git push
